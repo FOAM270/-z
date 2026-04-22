@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Love Jar 💖</title>
+
+<style>
+body {
+    margin: 0;
+    background: #0b0b12;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    font-family: -apple-system, sans-serif;
+    color: white;
+}
+
+/* ===== iPhone ===== */
+.phone {
+    width: 390px;
+    height: 844px;
+    border-radius: 42px;
+    overflow: hidden;
+    position: relative;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.9);
+}
+
+canvas {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+}
+
+/* ===== โหล ===== */
+.jar-container {
+    position: relative;
+    width: 240px;
+    height: 360px;
+    margin: 110px auto 0;
+    z-index: 2;
+}
+
+.lid {
+    width: 170px;
+    height: 50px;
+    background: linear-gradient(45deg,#ff5fbf,#ff8fd9);
+    border-radius: 22px;
+    position: absolute;
+    top: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:12px;
+    letter-spacing:1px;
+}
+
+.jar {
+    width: 240px;
+    height: 300px;
+    border-radius: 0 0 120px 120px;
+    position: absolute;
+    bottom: 0;
+    overflow: hidden;
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(255,255,255,0.2);
+}
+
+/* ===== หัวใจ 3D ===== */
+.heart {
+    position: absolute;
+    font-size: 22px;
+    transform-style: preserve-3d;
+    animation: fall3D 1.8s cubic-bezier(.2,.8,.2,1) forwards;
+}
+
+@keyframes fall3D {
+    0% {
+        transform: translateY(-150px) rotateX(70deg) scale(0.6);
+        opacity: 0;
+    }
+    60% {
+        transform: translateY(20px) rotateY(180deg) scale(1.15);
+        opacity: 1;
+    }
+    100% {
+        transform: translateY(0px) rotateY(360deg) scale(1);
+    }
+}
+
+/* ===== ปุ่ม ===== */
+.add-btn {
+    position:absolute;
+    bottom:120px;
+    left:50%;
+    transform:translateX(-50%);
+    padding:12px 30px;
+    border-radius:30px;
+    background: rgba(255,255,255,0.08);
+    border:1px solid rgba(255,255,255,0.2);
+    cursor:pointer;
+    transition:.25s;
+}
+.add-btn:hover {
+    background: rgba(255,255,255,0.18);
+}
+
+.reset-btn {
+    position:absolute;
+    bottom:70px;
+    left:50%;
+    transform:translateX(-50%);
+    font-size:12px;
+    opacity:0.6;
+    cursor:pointer;
+}
+.reset-btn:hover {
+    opacity:1;
+}
+
+.counter {
+    position:absolute;
+    bottom:35px;
+    width:100%;
+    text-align:center;
+    font-size:13px;
+    opacity:0.8;
+}
+</style>
+</head>
+
+<body>
+
+<div class="phone">
+<canvas id="galaxy"></canvas>
+
+<div class="jar-container">
+    <div class="lid">ขวดโหลของเมษา</div>
+    <div class="jar" id="jar"></div>
+</div>
+
+<div class="add-btn" onclick="addHeart()">ADD HEART 💖</div>
+<div class="reset-btn" onclick="resetJar()">RESET</div>
+<div class="counter">HEARTS • <span id="count">0</span></div>
+
+</div>
+
+<script>
+/* ===== GALAXY ===== */
+const c = document.getElementById("galaxy");
+const ctx = c.getContext("2d");
+c.width = 390;
+c.height = 844;
+
+let t = 0;
+let stars = Array.from({length:120},()=>({
+    x:Math.random()*390,
+    y:Math.random()*844,
+    r:Math.random()*1.5,
+    s:Math.random()*0.5+0.2
+}));
+
+function galaxy(){
+    t+=0.01;
+
+    let g = ctx.createLinearGradient(0,0,0,844);
+    g.addColorStop(0, `hsl(${260+Math.sin(t)*40},70%,10%)`);
+    g.addColorStop(1, `hsl(${300+Math.cos(t)*40},80%,20%)`);
+
+    ctx.fillStyle = g;
+    ctx.fillRect(0,0,390,844);
+
+    stars.forEach(s=>{
+        ctx.beginPath();
+        ctx.arc(s.x,s.y,s.r,0,6.28);
+        ctx.fillStyle="white";
+        ctx.fill();
+
+        s.y+=s.s;
+        if(s.y>844) s.y=0;
+    });
+
+    requestAnimationFrame(galaxy);
+}
+galaxy();
+
+/* ===== DATA ===== */
+let savedHearts = JSON.parse(localStorage.getItem("hearts")) || [];
+const jar = document.getElementById("jar");
+const counter = document.getElementById("count");
+
+savedHearts.forEach(h=>createHeart(h.l,h.b,false));
+counter.innerText = savedHearts.length;
+updateGlow();
+
+/* ===== ADD ===== */
+function addHeart(){
+    let l=Math.random()*200;
+    let b=Math.random()*240;
+
+    createHeart(l,b,true);
+
+    savedHearts.push({l,b});
+    localStorage.setItem("hearts",JSON.stringify(savedHearts));
+
+    counter.innerText=savedHearts.length;
+    updateGlow();
+}
+
+/* ===== HEART 3D ===== */
+function createHeart(l,b,animate){
+    let h=document.createElement("div");
+    h.className="heart";
+
+    const hearts=["💖","💘","💝","💞","💗","❤️"];
+    h.innerHTML=hearts[Math.floor(Math.random()*hearts.length)];
+
+    h.style.left=l+"px";
+    h.style.bottom=b+"px";
+
+    let scale=Math.random()*0.6+0.7;
+    let rotate=Math.random()*360;
+
+    h.style.transform=`scale(${scale}) rotateY(${rotate}deg)`;
+    h.style.filter=`blur(${(1-scale)*2}px)`;
+
+    if(!animate){
+        h.style.animation="none";
+        h.style.opacity=1;
+    }
+
+    jar.appendChild(h);
+}
+
+/* ===== GLOW ===== */
+function updateGlow(){
+    let level=Math.min(savedHearts.length/1000,1);
+    jar.style.boxShadow=`0 0 ${20+level*80}px rgba(255,120,255,${0.3+level})`;
+}
+
+/* ===== RESET ===== */
+function resetJar(){
+    if(prompt("Enter password") === "0948744392"){
+        localStorage.removeItem("hearts");
+        savedHearts=[];
+        jar.innerHTML="";
+        counter.innerText=0;
+        updateGlow();
+    }
+}
+</script>
+
+</body>
+</html>
